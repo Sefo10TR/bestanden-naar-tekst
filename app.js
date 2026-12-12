@@ -99,9 +99,44 @@ async function ocrWoorden(c) {
   if (verklein < 1) grijs = canvasVan(grijs, grijs.width * verklein, grijs.height * verklein);
   let woorden = await leesWoorden(grijs, verklein);
   const hoogtes = woorden.filter(w => w.c > 50).map(w => w.h * verklein);
-  const f = hoogtes.length ? Math.max(1, Math.min(4, 30 / K.median(hoogtes))) : 1;
+  // ook op een gsm snel genoeg: hooguit ca. 8 MP lezen
+  const f = hoogtes.length ? Math.max(1, Math.min(4, 30 / K.median(hoogtes), Math.sqrt(8e6 / (grijs.width * grijs.height)))) : 1;
   if (f > 1.15) woorden = await leesWoorden(canvasVan(grijs, grijs.width * f, grijs.height * f), f * verklein);
   return woorden;
+}
+
+// Lees de code in de eerste kolom opnieuw, uitvergroot, als enkele regel. Verschil = twijfel.
+async function herleesCodes(c, regels) {
+  const kandidaten = regels.map(r => r.w[0]).filter(w => !w.zwart && (/\d/.test(w.t) || "/[{|(".includes(w.t[0])));
+  if (!kandidaten.length) return;
+  const norm = t => t.toUpperCase().replace(/O/g, "0").replace(/^[.:;]+|[.:;]+$/g, "");
+  const ocrW = await ocrWorker();
+  await ocrW.setParameters({ tessedit_pageseg_mode: "7" });
+  try {
+    for (const w of kandidaten) {
+      const p = Math.round(w.h * 0.5);
+      const stuk = knip(c, Math.max(0, Math.round(w.x) - p), Math.max(0, Math.round(w.y) - p), Math.min(c.width, Math.round(w.x + w.b) + p), Math.min(c.height, Math.round(w.y + w.h) + p));
+      const f = Math.max(0.25, Math.min(4, 40 / Math.max(1, w.h)));
+      const groot = lichteGrijs(canvasVan(stuk, stuk.width * f, stuk.height * f));
+      const rand = canvasVan(groot, groot.width + 2 * p * f, groot.height + 2 * p * f); // witte rand rond het woord
+      rand.getContext("2d").fillRect(0, 0, rand.width, rand.height);
+      rand.getContext("2d").drawImage(groot, p * f, p * f);
+      const { data } = await ocrW.recognize(rand);
+      if (norm(data.text.trim()) !== norm(w.t)) w.c = Math.min(w.c, K.MIN_ZEKERHEID - 1);
+    }
+  } finally {
+    await ocrW.setParameters({ tessedit_pageseg_mode: "6" });
+  }
+}
+
+// Knip een beeld tot de zone met goed gelezen tekst (bureau, rand, taakbalk weg).
+function knipTotTekst(c, woorden) {
+  const goed = woorden.filter(w => w.c >= 60);
+  if (goed.length < 5) return c;
+  const m = 2 * K.median(goed.map(w => w.h));
+  const x0 = Math.max(0, Math.min(...goed.map(w => w.x)) - m), y0 = Math.max(0, Math.min(...goed.map(w => w.y)) - m);
+  const x1 = Math.min(c.width, Math.max(...goed.map(w => w.x + w.b)) + m), y1 = Math.min(c.height, Math.max(...goed.map(w => w.y + w.h)) + m);
+  return (x1 - x0) * (y1 - y0) < 0.9 * c.width * c.height ? knip(c, Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)) : c;
 }
 
 function zwartTekenen(c, regels) {
@@ -156,17 +191,21 @@ async function verwerkBeeld(naam, bron, stam) {
   const voor = K.tokensBeeld(c.width, c.height)[0];
   // shortcut: geen rechtzetten/scheefstand (screenshots staan recht); toevoegen als gsm-foto's van papier vaak mislukken
   c = randenWeg(c);
+  // shortcut: verlichting wegdelen voor gsm-foto's van een scherm getest op 17 echte foto's: geen winst, wel 3x trager
   const woorden = await ocrWoorden(c);
   const gem = woorden.length ? woorden.reduce((s, w) => s + w.c, 0) / woorden.length : 0;
   K.bepaalNotatie(woorden);
   const regels = woorden.length ? K.bouwRegels(woorden) : [];
   K.anonimiseerRegels(regels, namen(), lab);
+  await herleesCodes(c, regels);
   zwartTekenen(c, regels);
+  const alsBeeld = async uitleg => {
+    const png = await alsPng(knipTotTekst(c, woorden), `${stam}_klein.png`);
+    return { md: null, beelden: [png], voor, na: png.tokens, uitleg };
+  };
 
-  if (woorden.length < MIN_WOORDEN || gem < MIN_GEM_ZEKERHEID) {
-    const png = await alsPng(c, `${stam}_klein.png`);
-    return { md: null, beelden: [png], voor, na: png.tokens, uitleg: `weinig of onduidelijke tekst (zekerheid ${Math.round(gem)}%): opgeschoond beeld` };
-  }
+  if (woorden.length < MIN_WOORDEN || gem < MIN_GEM_ZEKERHEID)
+    return alsBeeld(`weinig of onduidelijke tekst (zekerheid ${Math.round(gem)}%): opgeschoond beeld`);
   const lijnen = [], onzeker = [];
   regels.forEach((r, i) => {
     const nr = i + 1;
@@ -180,6 +219,8 @@ async function verwerkBeeld(naam, bron, stam) {
     const png = await alsPng(controlebeeld(c, onzeker), `${stam}_controle.png`);
     beelden.push(png); na += png.tokens;
     md += `\n(?) = onzeker gelezen. Gebruik voor deze regels het controlebeeld ${png.bestand.name} (r${onzeker.map(([n]) => n).join(", r")}); het beeld primeert op de tekst.`;
+    // tekst + controlebeeld duurder dan het beeld zelf: dan is het beeld goedkoper en betrouwbaarder
+    if (na >= voor * 0.9) return alsBeeld(`${onzeker.length} van ${regels.length} regels onzeker: opgeschoond beeld is goedkoper`);
   }
   return { md, beelden, voor, na, uitleg: `${regels.length} regels, zekerheid ${Math.round(gem)}%` + (onzeker.length ? `, ${onzeker.length} twijfelregel(s)` : "") };
 }
