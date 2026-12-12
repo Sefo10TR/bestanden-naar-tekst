@@ -13,7 +13,7 @@ page.on("console", m => m.type() === "error" && fouten.push(m.text()));
 page.on("pageerror", e => fouten.push(e.message));
 page.on("request", r => { if (!r.url().startsWith(BASIS) && !r.url().startsWith("blob:") && !r.url().startsWith("data:")) extern.push(r.url()); });
 await page.goto(BASIS);
-await page.click("summary");
+await page.click("summary >> text=Namen");
 await page.fill("#namen", "Jan Peeters");
 const t0 = Date.now();
 await page.setInputFiles("#bestand", fileURLToPath(new URL("fictieve-loonbrief.png", import.meta.url)));

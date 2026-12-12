@@ -7,7 +7,7 @@ const browser = await chromium.launch(), page = await browser.newPage(), fouten 
 page.on("pageerror", e => fouten.push(e.message));
 page.on("console", m => m.type() === "error" && fouten.push(m.text()));
 await page.goto("http://localhost:8790/");
-await page.click("summary"); await page.fill("#namen", "Jan Peeters");
+await page.click("summary >> text=Namen"); await page.fill("#namen", "Jan Peeters");
 await page.setInputFiles("#bestand", [pad("fictief.xlsx"), pad("fictief.docx")]);
 await page.waitForSelector("#resultaat:not([hidden])", { timeout: 60000 });
 const t = await page.inputValue("#tekst");

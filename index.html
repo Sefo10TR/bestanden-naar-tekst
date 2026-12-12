@@ -54,6 +54,12 @@
   <section>
     <button id="kies" type="button">Kies bestanden</button>
     <input id="bestand" type="file" accept="image/*,application/pdf,.pdf,.heic,.xlsx,.xlsm,.xlsb,.xls,.ods,.csv,.tsv,.docx,.txt,.md,.json" multiple hidden>
+    <details id="plakvak">
+      <summary>Of plak tekst (bv. cellen uit Excel)</summary>
+      <p>Selecteer in Excel het bereik, Ctrl+C, en plak hier. Exact en veel goedkoper dan een foto.</p>
+      <textarea id="plak" rows="5" aria-label="Plak hier tekst of Excel-cellen" spellcheck="false"></textarea>
+      <button id="plakKnop" type="button">Verwerk geplakte tekst</button>
+    </details>
     <div id="status" role="status" aria-live="polite"></div>
   </section>
 

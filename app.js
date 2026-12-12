@@ -318,6 +318,17 @@ async function verwerkTekst(f) {
   return { md, beelden: [], voor: 0, na: K.tokensTekst(md), uitleg: `${lijnen.length} regels` };
 }
 
+// Geplakte tekst of Excel-cellen (tab = kolom): zelfde opmaak en afdekking als een Excel-blad.
+function verwerkPlak(tekst) {
+  lab = new K.Labels();
+  resultaat = { tekst: "", beelden: [] };
+  const rijen = tekst.replace(/\r/g, "").split("\n").map(l => l.split("\t"));
+  const md = K.bladNaarTekst(rijen, namen(), lab);
+  if (!md) { meld("Niets om te verwerken."); return; }
+  resultaat.tekst = md;
+  toon([`geplakte tekst: ${rijen.filter(r => r.some(Boolean)).length} regels`], 0, K.tokensTekst(md), 0, []);
+}
+
 // ------------------------------------------------------------ verwerken
 const stam = f => f.name.replace(/\.[^.]+$/, "");
 
@@ -396,6 +407,7 @@ function toon(log, voor, na, naBeeld, nietAfgedekt) {
 // ------------------------------------------------------------ knoppen
 $("#kies").addEventListener("click", () => $("#bestand").click());
 $("#bestand").addEventListener("change", e => { verwerk(e.target.files); e.target.value = ""; });
+$("#plakKnop").addEventListener("click", () => verwerkPlak($("#plak").value));
 
 $("#kopieer").addEventListener("click", async () => {
   const t = $("#tekst").value; // eigen aanpassingen in het tekstvak tellen mee
