@@ -31,6 +31,7 @@
   button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .knoppen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .knoppen button:only-child { grid-column: 1 / -1; }
+  .tip { font-size: .85rem; color: var(--zacht); }
   textarea { width: 100%; font: 15px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--tekst); background: var(--bg);
              border: 1px solid var(--rand); border-radius: 10px; padding: 10px; resize: vertical; }
   #tekst { min-height: 40vh; }
@@ -52,8 +53,13 @@
   </header>
 
   <section>
-    <button id="kies" type="button">Kies bestanden</button>
+    <div class="knoppen">
+      <button id="kies" type="button">Kies bestanden</button>
+      <button id="scan" type="button" class="tweede">Scan met camera</button>
+    </div>
     <input id="bestand" type="file" accept="image/*,application/pdf,.pdf,.heic,.xlsx,.xlsm,.xlsb,.xls,.ods,.csv,.tsv,.docx,.txt,.md,.json" multiple hidden>
+    <input id="cam" type="file" accept="image/*" capture="environment" multiple hidden>
+    <p class="tip">Camera werkt het best op <b>papier</b> (echte tekst, veel minder tokens). Een foto van een <b>scherm</b> blijft een beeld: gebruik dan liever het Excel-bestand of plak de cellen.</p>
     <details id="plakvak">
       <summary>Of plak tekst (bv. cellen uit Excel)</summary>
       <p>Selecteer in Excel het bereik, Ctrl+C, en plak hier. Exact en veel goedkoper dan een foto.</p>

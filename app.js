@@ -407,6 +407,8 @@ function toon(log, voor, na, naBeeld, nietAfgedekt) {
 // ------------------------------------------------------------ knoppen
 $("#kies").addEventListener("click", () => $("#bestand").click());
 $("#bestand").addEventListener("change", e => { verwerk(e.target.files); e.target.value = ""; });
+$("#scan").addEventListener("click", () => $("#cam").click());
+$("#cam").addEventListener("change", e => { verwerk(e.target.files); e.target.value = ""; });
 $("#plakKnop").addEventListener("click", () => verwerkPlak($("#plak").value));
 
 $("#kopieer").addEventListener("click", async () => {
