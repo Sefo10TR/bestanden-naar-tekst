@@ -41,6 +41,9 @@
   #beelden { display: grid; gap: 10px; }
   figure { margin: 0; } figure img { max-width: 100%; border: 1px solid var(--rand); border-radius: 8px; background: #fff; }
   figcaption { font-size: .85rem; color: var(--zacht); }
+  #snijveld { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 8px; }
+  #snijFoto { display: block; width: 100%; pointer-events: none; }
+  #kader { position: absolute; border: 3px solid #ffd400; outline: 9999px solid rgba(0, 0, 0, .55); }
   summary { cursor: pointer; font-weight: 600; min-height: 32px; }
   [hidden] { display: none !important; }
 </style>
@@ -59,6 +62,8 @@
     </div>
     <input id="bestand" type="file" accept="image/*,application/pdf,.pdf,.heic,.xlsx,.xlsm,.xlsb,.xls,.ods,.csv,.tsv,.docx,.txt,.md,.json" multiple hidden>
     <input id="cam" type="file" accept="image/*" capture="environment" multiple hidden>
+    <button id="snij" type="button" class="tweede">Foto's van een scherm bijsnijden</button>
+    <input id="snijBestand" type="file" accept="image/*" multiple hidden>
     <p class="tip">Camera werkt het best op <b>papier</b> (echte tekst, veel minder tokens). Een foto van een <b>scherm</b> blijft een beeld: gebruik dan liever het Excel-bestand of plak de cellen.</p>
     <details id="plakvak">
       <summary>Of plak tekst (bv. cellen uit Excel)</summary>
@@ -67,6 +72,15 @@
       <button id="plakKnop" type="button">Verwerk geplakte tekst</button>
     </details>
     <div id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section id="snijvak" hidden aria-label="Bijsnijden">
+    <p>Foto <span id="snijNr"></span>: sleep met je vinger een kader rond <b>enkel de tabel</b>. Hoe kleiner, hoe minder tokens.</p>
+    <div id="snijveld"><img id="snijFoto" alt="Foto om bij te snijden"><div id="kader"></div></div>
+    <div class="knoppen">
+      <button id="snijHeel" type="button" class="tweede">Hele foto</button>
+      <button id="snijVolgende" type="button">Volgende</button>
+    </div>
   </section>
 
   <section id="resultaat" hidden aria-label="Resultaat">

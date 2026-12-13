@@ -218,7 +218,15 @@ const Kern = (() => {
     return [Math.round(b * f * h * f / 750), Math.max(1, Math.round(b * f)), Math.max(1, Math.round(h * f))];
   }
 
+  // Claude 4.7+/5.x (hoge resolutie): blokjes van 28x28 px, lange zijde max 2576, max 4784 blokjes; groter wordt verkleind.
+  function tokensFoto(b, h) {
+    const p = f => Math.ceil(b * f / 28) * Math.ceil(h * f / 28);
+    let f = Math.min(1, 2576 / Math.max(b, h));
+    while (p(f) > 4784) f *= 0.99;
+    return p(f);
+  }
+
   return { MIN_ZEKERHEID, median, laadNamen, Labels, gevoeligeWoorden, bepaalNotatie, verdachtGetal,
-    bouwRegels, regelNaarTekst, anonimiseerRegels, anonimiseerCellen, bladNaarTekst, tokensTekst, tokensBeeld };
+    bouwRegels, regelNaarTekst, anonimiseerRegels, anonimiseerCellen, bladNaarTekst, tokensTekst, tokensBeeld, tokensFoto };
 })();
 if (typeof module !== "undefined") module.exports = Kern;

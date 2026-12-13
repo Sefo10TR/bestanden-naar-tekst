@@ -404,7 +404,72 @@ function toon(log, voor, na, naBeeld, nietAfgedekt) {
   $("#resultaat").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+// ------------------------------------------------------------ bijsnijden (foto van een scherm: enkel de tabel en kleiner = minder tokens)
+const SNIJ_RAND = 1000; // lange zijde na verkleinen; getest op een gsm-foto van Expay: cijfers bleven leesbaar bij 900
+const veld = $("#snijveld");
+let snij = null, start = null;
+
+function zetKader(k) {
+  snij.kader = k;
+  Object.assign($("#kader").style, { left: k[0] * 100 + "%", top: k[1] * 100 + "%", width: (k[2] - k[0]) * 100 + "%", height: (k[3] - k[1]) * 100 + "%" });
+}
+
+async function toonSnij() {
+  const f = snij.files[snij.i];
+  try { snij.bron = await laadAfbeelding(f); }
+  catch { snij.log.push(`${f.name}: FOUT - deze foto kan de browser niet openen`); return snijVolgende(true); }
+  $("#snijFoto").src = URL.createObjectURL(f);
+  $("#snijNr").textContent = `${snij.i + 1} van ${snij.files.length}`;
+  zetKader([0, 0, 1, 1]);
+}
+
+function startSnij(files) {
+  files = [...files];
+  if (!files.length) return;
+  snij = { files, i: 0, uit: [], log: [], voor: 0, na: 0 };
+  $("#resultaat").hidden = true;
+  $("#snijvak").hidden = false;
+  toonSnij();
+  $("#snijvak").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function snijVolgende(overslaan = false) {
+  if (!overslaan) {
+    const b = snij.bron, [x0, y0, x1, y1] = snij.kader, f0 = snij.files[snij.i];
+    const stuk = knip(canvasVan(b), Math.round(x0 * b.width), Math.round(y0 * b.height), Math.round(x1 * b.width), Math.round(y1 * b.height));
+    const f = Math.min(1, SNIJ_RAND / Math.max(stuk.width, stuk.height)), klein = canvasVan(stuk, stuk.width * f, stuk.height * f);
+    const blob = await new Promise(r => klein.toBlob(r, "image/jpeg", 0.9));
+    const naam = `${stam(f0)}_bijgesneden.jpg`, voor = K.tokensFoto(b.width, b.height), na = K.tokensFoto(klein.width, klein.height);
+    snij.uit.push({ bestand: new File([blob], naam, { type: "image/jpeg" }), url: URL.createObjectURL(blob) });
+    snij.voor += voor; snij.na += na;
+    snij.log.push(`${f0.name}: ca. ${voor} → ${na} tokens`);
+    URL.revokeObjectURL($("#snijFoto").src);
+  }
+  if (++snij.i < snij.files.length) return toonSnij();
+  $("#snijvak").hidden = true;
+  lab = new K.Labels();
+  resultaat = { tekst: "", beelden: snij.uit };
+  // enkel bijgesneden, niet gelezen: namen op de foto blijven zichtbaar
+  toon(snij.log, snij.voor, snij.na, snij.na, snij.uit.map(b => b.bestand.name));
+}
+
+const punt = e => {
+  const r = veld.getBoundingClientRect(), tussen = v => Math.min(1, Math.max(0, v));
+  return [tussen((e.clientX - r.left) / r.width), tussen((e.clientY - r.top) / r.height)];
+};
+veld.addEventListener("pointerdown", e => { e.preventDefault(); start = punt(e); veld.setPointerCapture(e.pointerId); });
+veld.addEventListener("pointermove", e => {
+  if (!start) return;
+  const p = punt(e), k = [Math.min(start[0], p[0]), Math.min(start[1], p[1]), Math.max(start[0], p[0]), Math.max(start[1], p[1])];
+  if (k[2] - k[0] > 0.03 && k[3] - k[1] > 0.03) zetKader(k); // een tik verandert het kader niet
+});
+for (const ev of ["pointerup", "pointercancel"]) veld.addEventListener(ev, () => { start = null; });
+
 // ------------------------------------------------------------ knoppen
+$("#snij").addEventListener("click", () => $("#snijBestand").click());
+$("#snijBestand").addEventListener("change", e => { startSnij(e.target.files); e.target.value = ""; });
+$("#snijHeel").addEventListener("click", () => zetKader([0, 0, 1, 1]));
+$("#snijVolgende").addEventListener("click", () => snijVolgende());
 $("#kies").addEventListener("click", () => $("#bestand").click());
 $("#bestand").addEventListener("change", e => { verwerk(e.target.files); e.target.value = ""; });
 $("#scan").addEventListener("click", () => $("#cam").click());

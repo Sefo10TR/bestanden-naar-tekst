@@ -1,6 +1,6 @@
 {
   "name": "loonfiches-app",
   "private": true,
-  "scripts": { "test": "node test/pariteit.mjs && node test/browser.mjs && node test/documenten.mjs && node test/plak.mjs" },
+  "scripts": { "test": "node test/pariteit.mjs && node test/browser.mjs && node test/documenten.mjs && node test/plak.mjs && node test/snij.mjs" },
   "devDependencies": { "playwright": "^1" }
 }
