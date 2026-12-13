@@ -15,8 +15,8 @@
 <link rel="icon" href="icoon-192.png">
 <title>Bestanden naar tekst</title>
 <style>
-  :root { color-scheme: light dark; --bg: #f5f6f8; --kaart: #fff; --tekst: #1b1f27; --zacht: #5b6473; --accent: #1f4fd1; --rand: #d9dde4; --fout: #b3261e; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #111318; --kaart: #1b1e25; --tekst: #e8eaee; --zacht: #a3aab6; --accent: #7fa2ff; --rand: #333844; --fout: #ff8a80; } }
+  :root { color-scheme: light dark; --bg: #f5f6f8; --kaart: #fff; --tekst: #1b1f27; --zacht: #5b6473; --accent: #1f4fd1; --rand: #d9dde4; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111318; --kaart: #1b1e25; --tekst: #e8eaee; --zacht: #a3aab6; --accent: #7fa2ff; --rand: #333844; } }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--tekst); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
          padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
@@ -37,7 +37,6 @@
   #tekst { min-height: 40vh; }
   #status { min-height: 1.45em; color: var(--tekst); }
   #samenvatting { white-space: pre-wrap; font-size: .9rem; color: var(--zacht); margin: 0; }
-  #waarschuwing { color: var(--fout); font-weight: 700; }
   #beelden { display: grid; gap: 10px; }
   figure { margin: 0; } figure img { max-width: 100%; border: 1px solid var(--rand); border-radius: 8px; background: #fff; }
   figcaption { font-size: .85rem; color: var(--zacht); }
@@ -52,22 +51,21 @@
 <main>
   <header>
     <h1>Bestanden naar tekst</h1>
-    <p>Screenshots, pdf's, Excel en Word → compacte tekst voor Claude, met persoonsgegevens afgedekt. Alles gebeurt op deze telefoon; er wordt niets verstuurd.</p>
+    <p>Minder tokens in Claude. Alles gebeurt op deze telefoon; er wordt niets verstuurd.</p>
   </header>
 
   <section>
+    <button id="snij" type="button">Foto van een scherm bijsnijden</button>
     <div class="knoppen">
-      <button id="kies" type="button">Kies bestanden</button>
-      <button id="scan" type="button" class="tweede">Scan met camera</button>
+      <button id="scan" type="button" class="tweede">Papier scannen</button>
+      <button id="kies" type="button" class="tweede">Bestand lezen</button>
     </div>
-    <input id="bestand" type="file" accept="image/*,application/pdf,.pdf,.heic,.xlsx,.xlsm,.xlsb,.xls,.ods,.csv,.tsv,.docx,.txt,.md,.json" multiple hidden>
-    <input id="cam" type="file" accept="image/*" capture="environment" multiple hidden>
-    <button id="snij" type="button" class="tweede">Foto's van een scherm bijsnijden</button>
     <input id="snijBestand" type="file" accept="image/*" multiple hidden>
-    <p class="tip">Camera werkt het best op <b>papier</b> (echte tekst, veel minder tokens). Een foto van een <b>scherm</b> blijft een beeld: gebruik dan liever het Excel-bestand of plak de cellen.</p>
+    <input id="cam" type="file" accept="image/*" capture="environment" multiple hidden>
+    <input id="bestand" type="file" accept="image/*,application/pdf,.pdf,.heic,.xlsx,.xlsm,.xlsb,.xls,.ods,.csv,.tsv,.docx,.txt,.md,.json" multiple hidden>
+    <p class="tip"><b>Scherm</b>: bijsnijden tot de tabel. <b>Papier</b>: wordt tekst. <b>Bestand</b>: pdf, Excel, Word of screenshot wordt tekst.</p>
     <details id="plakvak">
-      <summary>Of plak tekst (bv. cellen uit Excel)</summary>
-      <p>Selecteer in Excel het bereik, Ctrl+C, en plak hier. Exact en veel goedkoper dan een foto.</p>
+      <summary>Tekst of Excel-cellen plakken</summary>
       <textarea id="plak" rows="5" aria-label="Plak hier tekst of Excel-cellen" spellcheck="false"></textarea>
       <button id="plakKnop" type="button">Verwerk geplakte tekst</button>
     </details>
@@ -75,7 +73,7 @@
   </section>
 
   <section id="snijvak" hidden aria-label="Bijsnijden">
-    <p>Foto <span id="snijNr"></span>: sleep met je vinger een kader rond <b>enkel de tabel</b>. Hoe kleiner, hoe minder tokens.</p>
+    <p>Foto <span id="snijNr"></span>: sleep een kader rond <b>enkel de tabel</b>.</p>
     <div id="snijveld"><img id="snijFoto" alt="Foto om bij te snijden"><div id="kader"></div></div>
     <div class="knoppen">
       <button id="snijHeel" type="button" class="tweede">Hele foto</button>
@@ -88,19 +86,11 @@
       <button id="kopieer" type="button">Kopieer tekst</button>
       <button id="deel" type="button" class="tweede">Deel naar Claude</button>
     </div>
-    <p id="waarschuwing" role="alert" hidden></p>
-    <textarea id="tekst" aria-label="Tekst om te plakken in Claude (je kunt hem nog aanpassen)" spellcheck="false"></textarea>
+    <textarea id="tekst" aria-label="Tekst voor Claude (je kunt hem nog aanpassen)" spellcheck="false"></textarea>
     <div id="beelden"></div>
     <pre id="samenvatting"></pre>
   </section>
 
-  <section>
-    <details>
-      <summary>Namen om af te dekken</summary>
-      <p>Eén naam per regel (minstens 3 tekens). Deze lijst blijft enkel op deze telefoon.</p>
-      <textarea id="namen" rows="6" aria-label="Namen om af te dekken, één per regel" spellcheck="false" autocomplete="off"></textarea>
-    </details>
-  </section>
 </main>
 <script src="vendor/tesseract.min.js"></script>
 <script src="vendor/xlsx.full.min.js"></script>

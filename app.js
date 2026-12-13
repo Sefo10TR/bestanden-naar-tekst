@@ -4,15 +4,9 @@ const $ = s => document.querySelector(s);
 const abs = p => new URL(p, location.href).href;
 const MIN_WOORDEN = 12, MIN_GEM_ZEKERHEID = 70;
 
-let lab = new K.Labels();
 let resultaat = { tekst: "", beelden: [] };
 let ocr = null;
-
-// ------------------------------------------------------------ namenlijst (enkel op dit toestel)
-const namenVeld = $("#namen");
-namenVeld.value = localStorage.getItem("namen") || "";
-namenVeld.addEventListener("input", () => localStorage.setItem("namen", namenVeld.value));
-const namen = () => K.laadNamen(namenVeld.value);
+localStorage.removeItem("namen"); // oude namenlijst (afdekken bestaat niet meer) van het toestel wissen
 
 // ------------------------------------------------------------ voortgang
 function meld(t) { $("#status").textContent = t; }
@@ -107,7 +101,7 @@ async function ocrWoorden(c) {
 
 // Lees de code in de eerste kolom opnieuw, uitvergroot, als enkele regel. Verschil = twijfel.
 async function herleesCodes(c, regels) {
-  const kandidaten = regels.map(r => r.w[0]).filter(w => !w.zwart && (/\d/.test(w.t) || "/[{|(".includes(w.t[0])));
+  const kandidaten = regels.map(r => r.w[0]).filter(w => /\d/.test(w.t) || "/[{|(".includes(w.t[0]));
   if (!kandidaten.length) return;
   const norm = t => t.toUpperCase().replace(/O/g, "0").replace(/^[.:;]+|[.:;]+$/g, "");
   const ocrW = await ocrWorker();
@@ -139,32 +133,11 @@ function knipTotTekst(c, woorden) {
   return (x1 - x0) * (y1 - y0) < 0.9 * c.width * c.height ? knip(c, Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)) : c;
 }
 
-function zwartTekenen(c, regels) {
-  const x = c.getContext("2d");
-  for (const r of regels) {
-    const groepen = [];
-    for (const w of r.w) if (w.zwart) {
-      if (w.label) groepen.push([w.label, [w]]); else if (groepen.length) groepen.at(-1)[1].push(w);
-    }
-    for (const [label, ws] of groepen) {
-      const k = [Math.min(...ws.map(w => w.x)) - 3, Math.min(...ws.map(w => w.y)) - 3,
-        Math.max(...ws.map(w => w.x + w.b)) + 3, Math.max(...ws.map(w => w.y + w.h)) + 3];
-      x.fillStyle = "#000"; x.fillRect(k[0], k[1], k[2] - k[0], k[3] - k[1]);
-      const h = k[3] - k[1], soort = label.slice(1, -1).replace(/_\d+$/, "");
-      x.font = `bold ${Math.max(8, Math.round(h * 0.7))}px Arial, sans-serif`;
-      if (h >= 9 && x.measureText(soort).width < k[2] - k[0] - 4) {
-        x.fillStyle = "#fff"; x.textBaseline = "top"; x.fillText(soort, k[0] + 3, k[1] + h * 0.12);
-      }
-    }
-  }
-}
-
-// Verkleind tot de maat die Claude toch zou gebruiken.
-async function alsPng(c, naam) {
-  const [tok, b, h] = K.tokensBeeld(c.width, c.height);
-  const k = b !== c.width ? canvasVan(c, b, h) : c;
+// Verkleind tot max 1568 px: even leesbaar voor Claude, tot 3x minder tokens dan de hoge resolutie.
+async function alsPng(c, naam, rand = 1568) {
+  const f = Math.min(1, rand / Math.max(c.width, c.height)), k = f < 1 ? canvasVan(c, c.width * f, c.height * f) : c;
   const blob = await new Promise(r => k.toBlob(r, "image/png"));
-  return { bestand: new File([blob], naam, { type: "image/png" }), url: URL.createObjectURL(blob), tokens: tok };
+  return { bestand: new File([blob], naam, { type: "image/png" }), url: URL.createObjectURL(blob), tokens: K.tokensFoto(k.width, k.height) };
 }
 
 // Enkel de twijfelregels, onder elkaar, met regelnummer.
@@ -188,7 +161,7 @@ function controlebeeld(c, onzeker) {
 // Geeft { md | null, beelden: [], voor, na }
 async function verwerkBeeld(naam, bron, stam) {
   let c = canvasVan(bron);
-  const voor = K.tokensBeeld(c.width, c.height)[0];
+  const voor = K.tokensFoto(c.width, c.height);
   // shortcut: geen rechtzetten/scheefstand (screenshots staan recht); toevoegen als gsm-foto's van papier vaak mislukken
   c = randenWeg(c);
   // shortcut: verlichting wegdelen voor gsm-foto's van een scherm getest op 17 echte foto's: geen winst, wel 3x trager
@@ -196,16 +169,14 @@ async function verwerkBeeld(naam, bron, stam) {
   const gem = woorden.length ? woorden.reduce((s, w) => s + w.c, 0) / woorden.length : 0;
   K.bepaalNotatie(woorden);
   const regels = woorden.length ? K.bouwRegels(woorden) : [];
-  K.anonimiseerRegels(regels, namen(), lab);
   await herleesCodes(c, regels);
-  zwartTekenen(c, regels);
   const alsBeeld = async uitleg => {
     const png = await alsPng(knipTotTekst(c, woorden), `${stam}_klein.png`);
     return { md: null, beelden: [png], voor, na: png.tokens, uitleg };
   };
 
   if (woorden.length < MIN_WOORDEN || gem < MIN_GEM_ZEKERHEID)
-    return alsBeeld(`weinig of onduidelijke tekst (zekerheid ${Math.round(gem)}%): opgeschoond beeld`);
+    return alsBeeld(`weinig of onduidelijke tekst (zekerheid ${Math.round(gem)}%): verkleind beeld`);
   const lijnen = [], onzeker = [];
   regels.forEach((r, i) => {
     const nr = i + 1;
@@ -220,7 +191,7 @@ async function verwerkBeeld(naam, bron, stam) {
     beelden.push(png); na += png.tokens;
     md += `\n(?) = onzeker gelezen. Gebruik voor deze regels het controlebeeld ${png.bestand.name} (r${onzeker.map(([n]) => n).join(", r")}); het beeld primeert op de tekst.`;
     // tekst + controlebeeld duurder dan het beeld zelf: dan is het beeld goedkoper en betrouwbaarder
-    if (na >= voor * 0.9) return alsBeeld(`${onzeker.length} van ${regels.length} regels onzeker: opgeschoond beeld is goedkoper`);
+    if (na >= voor * 0.9) return alsBeeld(`${onzeker.length} van ${regels.length} regels onzeker: verkleind beeld is goedkoper`);
   }
   return { md, beelden, voor, na, uitleg: `${regels.length} regels, zekerheid ${Math.round(gem)}%` + (onzeker.length ? `, ${onzeker.length} twijfelregel(s)` : "") };
 }
@@ -268,7 +239,6 @@ async function verwerkPdf(bestand) {
       continue;
     }
     K.bepaalNotatie(regels.flatMap(r => r.w));
-    K.anonimiseerRegels(regels, namen(), lab);
     const lijnen = [];
     for (const r of regels) {
       const sleutel = r.w.map(w => w.t).join(" ");
@@ -291,7 +261,7 @@ async function verwerkExcel(f) {
     // waarde zoals getoond in Excel, plus de formule erachter (Claude moet de berekening kunnen volgen)
     const rijen = (wb.Sheets[naam]["!data"] || []).map(r => (r || []).map(c => !c ? "" : c.t === "z" ? (c.f ? `{=${c.f}}` : "") :
       (c.w ?? (c.v instanceof Date ? c.v.toISOString().slice(0, 10) : c.v ?? "")) + (c.f ? ` {=${c.f}}` : "")));
-    const t = K.bladNaarTekst(rijen, namen(), lab);
+    const t = K.bladNaarTekst(rijen);
     if (t) delen.push(`## blad: ${naam}\n${t}`);
   }
   const md = delen.length ? `### ${f.name}\n` + delen.join("\n\n") : null;
@@ -305,7 +275,7 @@ async function verwerkWord(f) {
     if (el.closest("table") && el.tagName !== "TR") continue; // tabelinhoud komt via de rij
     const cellen = el.tagName === "TR" ? [...el.cells].map(c => c.textContent.replace(/\s+/g, " ").trim()) : [el.textContent.replace(/\s+/g, " ").trim()];
     if (!cellen.some(Boolean)) continue;
-    const t = K.anonimiseerCellen(cellen, namen(), lab).join(el.tagName === "TR" ? " | " : "");
+    const t = cellen.join(el.tagName === "TR" ? " | " : "");
     lijnen.push(/^H\d$/.test(el.tagName) ? "#".repeat(+el.tagName[1] + 3) + " " + t : el.tagName === "LI" ? "- " + t : t);
   }
   const md = lijnen.length ? `### ${f.name}\n` + lijnen.join("\n") : null;
@@ -313,20 +283,18 @@ async function verwerkWord(f) {
 }
 
 async function verwerkTekst(f) {
-  const lijnen = (await f.text()).split(/\r?\n/).map(l => K.anonimiseerCellen([l], namen(), lab)[0].trimEnd());
+  const lijnen = (await f.text()).split(/\r?\n/).map(l => l.trimEnd());
   const md = `### ${f.name}\n` + lijnen.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return { md, beelden: [], voor: 0, na: K.tokensTekst(md), uitleg: `${lijnen.length} regels` };
 }
 
-// Geplakte tekst of Excel-cellen (tab = kolom): zelfde opmaak en afdekking als een Excel-blad.
+// Geplakte tekst of Excel-cellen (tab = kolom): zelfde opmaak als een Excel-blad.
 function verwerkPlak(tekst) {
-  lab = new K.Labels();
-  resultaat = { tekst: "", beelden: [] };
   const rijen = tekst.replace(/\r/g, "").split("\n").map(l => l.split("\t"));
-  const md = K.bladNaarTekst(rijen, namen(), lab);
+  const md = K.bladNaarTekst(rijen);
   if (!md) { meld("Niets om te verwerken."); return; }
-  resultaat.tekst = md;
-  toon([`geplakte tekst: ${rijen.filter(r => r.some(Boolean)).length} regels`], 0, K.tokensTekst(md), 0, []);
+  resultaat = { tekst: md, beelden: [] };
+  toon([`geplakte tekst: ${rijen.filter(r => r.some(Boolean)).length} regels`], 0, 0);
 }
 
 // ------------------------------------------------------------ verwerken
@@ -344,12 +312,11 @@ async function laadAfbeelding(f) {
 async function verwerk(bestanden) {
   bestanden = [...bestanden];
   if (!bestanden.length) return;
-  lab = new K.Labels();
   resultaat = { tekst: "", beelden: [] };
   $("#resultaat").hidden = true;
   $("#kies").disabled = true;
-  const teksten = [], log = [], nietAfgedekt = [];
-  let voor = 0, na = 0, naBeeld = 0;
+  const teksten = [], log = [];
+  let voor = 0, na = 0;
   const namenTeller = {};
   for (const [i, f] of bestanden.entries()) {
     // dubbele bestandsnamen (iPhone noemt alles image.png) uniek maken
@@ -366,26 +333,26 @@ async function verwerk(bestanden) {
       else {
         const bron = await laadAfbeelding(f);
         try { r = await verwerkBeeld(f.name, bron, st); }
-        catch (e) { // tekstverwerking valt om: toch een beeld, maar uitdrukkelijk NIET afgedekt
+        catch (e) { // tekst lezen mislukt: dan toch het verkleinde beeld
           const png = await alsPng(randenWeg(canvasVan(bron)), `${st}_klein.png`);
-          nietAfgedekt.push(png.bestand.name);
-          r = { md: null, beelden: [png], voor: K.tokensBeeld(bron.width, bron.height)[0], na: png.tokens, uitleg: `tekstverwerking mislukt (${e.message}): beeld zonder afdekking` };
+          r = { md: null, beelden: [png], voor: K.tokensFoto(bron.width, bron.height), na: png.tokens, uitleg: `tekst lezen mislukt (${e.message}): verkleind beeld` };
         }
       }
       if (r.md) teksten.push(r.md);
       resultaat.beelden.push(...r.beelden);
-      voor += r.voor; na += r.na; if (r.voor) naBeeld += r.na;
+      if (r.voor) { voor += r.voor; na += r.na; }
       log.push(`${f.name}: ${r.uitleg}`);
     } catch (e) {
       log.push(`${f.name}: FOUT - ${e.message}`);
     }
   }
   resultaat.tekst = teksten.join("\n\n");
-  toon(log, voor, na, naBeeld, nietAfgedekt);
+  toon(log, voor, na);
   $("#kies").disabled = false;
 }
 
-function toon(log, voor, na, naBeeld, nietAfgedekt) {
+// voor/na = tokens van beelden en pdf's, vóór en na de app
+function toon(log, voor, na) {
   $("#tekst").value = resultaat.tekst;
   $("#tekst").hidden = !resultaat.tekst;
   $("#beelden").replaceChildren(...resultaat.beelden.map(b => {
@@ -393,14 +360,12 @@ function toon(log, voor, na, naBeeld, nietAfgedekt) {
     img.src = b.url; img.alt = b.bestand.name; cap.textContent = b.bestand.name;
     fig.append(img, cap); return fig;
   }));
-  const besparing = [voor ? `Beelden/pdf: ca. ${voor} → ${naBeeld} tokens (−${Math.max(0, Math.round(100 - naBeeld / voor * 100))}%)` : "", `Resultaat in totaal: ca. ${na} tokens`].filter(Boolean).join("\n");
-  $("#samenvatting").textContent = [`Afgedekt: ${lab.samenvatting()}`, besparing, ...log].filter(Boolean).join("\n");
-  $("#waarschuwing").hidden = !nietAfgedekt.length;
-  $("#waarschuwing").textContent = nietAfgedekt.length ? `NIET AFGEDEKT: ${nietAfgedekt.join(", ")}. Dek persoonsgegevens zelf af of deel dit beeld niet.` : "";
+  const totaal = K.tokensTekst(resultaat.tekst) + resultaat.beelden.reduce((n, b) => n + b.tokens, 0);
+  $("#samenvatting").textContent = [voor ? `Beelden/pdf: ca. ${voor} → ${na} tokens (−${Math.max(0, Math.round(100 - na / voor * 100))}%)` : "", `Resultaat in totaal: ca. ${totaal} tokens`, ...log].filter(Boolean).join("\n");
   $("#kopieer").hidden = !resultaat.tekst;
   $("#deel").hidden = !(resultaat.tekst || resultaat.beelden.length);
   $("#resultaat").hidden = false;
-  meld("Klaar. Kijk kort na of alle persoonsgegevens afgedekt zijn.");
+  meld("Klaar.");
   $("#resultaat").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -440,17 +405,15 @@ async function snijVolgende(overslaan = false) {
     const f = Math.min(1, SNIJ_RAND / Math.max(stuk.width, stuk.height)), klein = canvasVan(stuk, stuk.width * f, stuk.height * f);
     const blob = await new Promise(r => klein.toBlob(r, "image/jpeg", 0.9));
     const naam = `${stam(f0)}_bijgesneden.jpg`, voor = K.tokensFoto(b.width, b.height), na = K.tokensFoto(klein.width, klein.height);
-    snij.uit.push({ bestand: new File([blob], naam, { type: "image/jpeg" }), url: URL.createObjectURL(blob) });
+    snij.uit.push({ bestand: new File([blob], naam, { type: "image/jpeg" }), url: URL.createObjectURL(blob), tokens: na });
     snij.voor += voor; snij.na += na;
     snij.log.push(`${f0.name}: ca. ${voor} → ${na} tokens`);
     URL.revokeObjectURL($("#snijFoto").src);
   }
   if (++snij.i < snij.files.length) return toonSnij();
   $("#snijvak").hidden = true;
-  lab = new K.Labels();
   resultaat = { tekst: "", beelden: snij.uit };
-  // enkel bijgesneden, niet gelezen: namen op de foto blijven zichtbaar
-  toon(snij.log, snij.voor, snij.na, snij.na, snij.uit.map(b => b.bestand.name));
+  toon(snij.log, snij.voor, snij.na);
 }
 
 const punt = e => {
