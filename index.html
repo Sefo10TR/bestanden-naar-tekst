@@ -44,6 +44,9 @@
   #snijFoto { display: block; width: 100%; pointer-events: none; }
   #kader { position: absolute; border: 3px solid #ffd400; outline: 9999px solid rgba(0, 0, 0, .55); }
   summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  a.knop { display: block; text-align: center; font-weight: 600; text-decoration: none; border-radius: 12px; padding: 14px 18px; background: var(--accent); color: #fff; }
+  #uitleg ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; } #uitleg h2 { font-size: 1rem; margin: 6px 0 0; }
+  #uitleg code { background: var(--bg); border: 1px solid var(--rand); border-radius: 6px; padding: 1px 5px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -53,6 +56,34 @@
     <h1>Bestanden naar tekst</h1>
     <p>Minder tokens in Claude. Alles gebeurt op deze telefoon; er wordt niets verstuurd.</p>
   </header>
+
+  <section id="uitleg" aria-label="Handleiding">
+    <a class="knop" href="https://claude.ai/project/01a26cdd-c75a-773e-b2cb-93285389eb19" rel="noreferrer">Open EY-project in Claude</a>
+    <details>
+      <summary>Zo werk je in Claude (EY-project)</summary>
+      <h2>Elke keer</h2>
+      <ol>
+        <li><b>Nieuwe vraag of nieuwe persoon = nieuwe chat.</b> Claude-app → ☰ → Vastgezet → <i>EY Payroll &amp; Tax</i> → typ in het vak.</li>
+        <li><b>Typ kort wat je wil</b> en voeg je bestanden toe (📎). Zo:
+          <br><code>Kijk kolom T na</code> + payslip en Excel
+          <br><code>Mail aan [wie] over [wat]: [notities]</code>
+          <br><code>Bezwaar: [feiten, datum aanslag]</code>
+          <br><code>Hoe komen ze aan [bedrag]?</code> + document
+          <br><code>Denk mee: [vraag]</code> → eerst samen opties bekijken
+          <br><code>UITLEZEN</code> + veel foto's tegelijk</li>
+        <li><b>Excel? Stuur het bestand zelf</b> (📎 → Bestanden), geen foto's. Toch een foto? Eerst bijsnijden: knop hieronder, of in Galerij → ✏️ → bijsnijden.</li>
+        <li><b>Model</b> (bij het typvak): mail of korte vraag → <i>Sonnet</i>. Rekenen of nakijken → <i>Opus</i>.</li>
+        <li><b>Foutje in je vraag?</b> Houd je bericht ingedrukt → Bewerken. Stuur geen nieuw bericht.</li>
+        <li><b>💡</b> = tip, <b>⚠️</b> = risico dat Claude ziet. Volg ze gerust.</li>
+        <li><b>Chat lang?</b> Claude geeft een STARTBLOK: kopieer → nieuwe chat in het project → plakken.</li>
+      </ol>
+      <h2>Eén keer instellen</h2>
+      <ol>
+        <li>Deze app op je startscherm: Chrome ⋮ → <i>Toevoegen aan startscherm</i> (Samsung Internet: ≡ → <i>Pagina toevoegen aan</i> → <i>Startscherm</i>).</li>
+        <li>Screenshot van je gsm: aan/uit + volume omlaag tegelijk, of S Pen → <i>Smart select</i> (enkel het stuk dat telt).</li>
+      </ol>
+    </details>
+  </section>
 
   <section>
     <button id="snij" type="button">Foto van een scherm bijsnijden</button>
