@@ -1,11 +1,11 @@
 // Offline-cache + Android "Delen naar". Verhoog VERSIE bij elke wijziging aan de bestanden.
-const VERSIE = "v8";
+const VERSIE = "v9";
 const BESTANDEN = ["./", "index.html", "app.js", "kern.js", "manifest.webmanifest", "icoon-180.png", "icoon-192.png", "icoon-512.png",
   "vendor/tesseract.min.js", "vendor/xlsx.full.min.js", "vendor/mammoth.browser.min.js", "vendor/worker.min.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs",
   "vendor/core/tesseract-core-lstm.wasm.js", "vendor/core/tesseract-core-simd-lstm.wasm.js",
   "vendor/lang/nld.traineddata.gz", "vendor/lang/fra.traineddata.gz", "vendor/lang/eng.traineddata.gz"];
 
-self.addEventListener("install", e => e.waitUntil(caches.open(VERSIE).then(c => c.addAll(BESTANDEN)).then(() => self.skipWaiting())));
+self.addEventListener("install", e => e.waitUntil(caches.open(VERSIE).then(c => c.addAll(BESTANDEN.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSIE && k !== "gedeeld").map(k => caches.delete(k)))).then(() => self.clients.claim())));
 
