@@ -1,5 +1,5 @@
 // Offline-cache + Android "Delen naar". Verhoog VERSIE bij elke wijziging aan de bestanden.
-const VERSIE = "v12";
+const VERSIE = "v13";
 const BESTANDEN = ["./", "index.html", "app.js", "kern.js", "manifest.webmanifest", "icoon-180.png", "icoon-192.png", "icoon-512.png",
   "vendor/tesseract.min.js", "vendor/xlsx.full.min.js", "vendor/mammoth.browser.min.js", "vendor/worker.min.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs",
   "vendor/core/tesseract-core-lstm.wasm.js", "vendor/core/tesseract-core-simd-lstm.wasm.js",
