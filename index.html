@@ -15,8 +15,8 @@
 <link rel="icon" href="icoon-192.png">
 <title>Bestanden naar tekst</title>
 <style>
-  :root { color-scheme: light dark; --bg: #f5f6f8; --kaart: #fff; --tekst: #1b1f27; --zacht: #5b6473; --accent: #1f4fd1; --rand: #d9dde4; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #111318; --kaart: #1b1e25; --tekst: #e8eaee; --zacht: #a3aab6; --accent: #7fa2ff; --rand: #333844; } }
+  :root { color-scheme: light dark; --bg: #f5f6f8; --kaart: #fff; --tekst: #1b1f27; --zacht: #5b6473; --accent: #1f4fd1; --rand: #d9dde4; --op-accent: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111318; --kaart: #1b1e25; --tekst: #e8eaee; --zacht: #a3aab6; --accent: #7fa2ff; --rand: #333844; --op-accent: #0b1020; } }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--tekst); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
          padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
@@ -25,7 +25,7 @@
   p { margin: 0; color: var(--zacht); }
   section { background: var(--kaart); border: 1px solid var(--rand); border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
   button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 14px 18px; min-height: 48px; cursor: pointer;
-           background: var(--accent); color: #fff; touch-action: manipulation; }
+           background: var(--accent); color: var(--op-accent); touch-action: manipulation; }
   button.tweede { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
   button:disabled { opacity: .5; }
   button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -35,7 +35,7 @@
   textarea { width: 100%; font: 15px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--tekst); background: var(--bg);
              border: 1px solid var(--rand); border-radius: 10px; padding: 10px; resize: vertical; }
   #tekst { min-height: 40vh; }
-  #status { min-height: 1.45em; color: var(--tekst); }
+  #status { color: var(--tekst); } #status:empty { display: none; }
   #samenvatting { white-space: pre-wrap; font-size: .9rem; color: var(--zacht); margin: 0; }
   #beelden { display: grid; gap: 10px; }
   figure { margin: 0; } figure img { max-width: 100%; border: 1px solid var(--rand); border-radius: 8px; background: #fff; }
@@ -43,8 +43,11 @@
   #snijveld { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 8px; }
   #snijFoto { display: block; width: 100%; pointer-events: none; }
   #kader { position: absolute; border: 3px solid #ffd400; outline: 9999px solid rgba(0, 0, 0, .55); }
-  summary { cursor: pointer; font-weight: 600; min-height: 32px; }
-  a.knop { display: block; text-align: center; font-weight: 600; text-decoration: none; border-radius: 12px; padding: 14px 18px; background: var(--accent); color: #fff; }
+  summary { cursor: pointer; font-weight: 600; min-height: 32px; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-right: 4px; transition: transform .15s; }
+  details[open] > summary::after { transform: rotate(-135deg); }
+  a.knop { display: block; text-align: center; font-weight: 600; text-decoration: none; border-radius: 12px; padding: 14px 18px; background: var(--accent); color: var(--op-accent); }
   h2 { font-size: 1.05rem; margin: 0; }
   #werkwijze { border: 2px solid var(--accent); }
   #uitleg { gap: 4px; } #uitleg h2 { margin-bottom: 6px; }
@@ -52,7 +55,10 @@
   #uitleg details > * + * { margin-top: 10px; }
   #uitleg details[open] > summary { color: var(--accent); }
   ol, ul.voorbeelden { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
-  ol.stappen li::marker { font-weight: 700; color: var(--accent); }
+  ol.stappen { list-style: none; padding: 0; counter-reset: stap; gap: 12px; }
+  ol.stappen li { counter-increment: stap; display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+  ol.stappen li::before { content: counter(stap); width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--op-accent); font-weight: 700; font-size: .9rem; display: grid; place-items: center; }
+  ol.stappen li > span { padding-top: 2px; }
   .uitleg-p { color: var(--tekst); }
   code { background: var(--bg); border: 1px solid var(--rand); border-radius: 6px; padding: 1px 5px; overflow-wrap: anywhere; }
   [hidden] { display: none !important; }
@@ -62,7 +68,7 @@
 <main>
   <header>
     <h1>Bestanden naar tekst</h1>
-    <p>Minder tokens in Claude. Alles gebeurt op deze telefoon; er wordt niets verstuurd.</p>
+    <p>Maak foto's, pdf's en Excel klaar voor Claude. Alles blijft op deze gsm.</p>
   </header>
 
   <a class="knop" href="https://claude.ai/project/01a26cdd-c75a-773e-b2cb-93285389eb19" rel="noreferrer">Open EY-project in Claude</a>
@@ -70,10 +76,10 @@
   <section id="werkwijze" aria-label="Werkwijze">
     <h2>Meer dan één bestand? Zo werk je best</h2>
     <ol class="stappen">
-      <li><b>Nieuwe chat</b> in het project, kies <i>Opus</i>.</li>
-      <li>Typ <code>UITLEZEN</code> en voeg <b>alles in één bericht</b> toe (📎).</li>
-      <li>Kijk de cijferlijst na, vooral de <b>?</b>. Fout? <code>Foto 3 rij 12 = 4.512,30</code></li>
-      <li>Kopieer het <b>STARTBLOK</b> → nieuwe chat → plakken → vul <code>Vraag:</code> in.</li>
+      <li><span><b>Nieuwe chat</b> in het project, kies <i>Opus</i>.</span></li>
+      <li><span>Typ <code>UITLEZEN</code> en voeg <b>alles in één bericht</b> toe (📎).</span></li>
+      <li><span>Kijk de cijferlijst na, vooral de <b>?</b>. Fout? <code>Foto 3 rij 12 = 4.512,30</code></span></li>
+      <li><span>Kopieer het <b>STARTBLOK</b> → nieuwe chat → plakken → vul <code>Vraag:</code> in.</span></li>
     </ol>
     <p class="tip">Waarom? Claude leest je bestanden maar één keer en jij kijkt de cijfers na vóór er gerekend wordt: <b>minder fouten, snellere antwoorden, langer werken</b> zonder dat je limiet op is.</p>
   </section>
@@ -120,13 +126,14 @@
     <h2>Handleiding</h2>
 
     <details>
-      <summary>Elke keer: de 5 gewoontes</summary>
+      <summary>Elke keer: de 6 gewoontes</summary>
       <ol>
         <li><b>Nieuwe vraag of persoon = nieuwe chat.</b> Claude-app → ☰ → Vastgezet → <i>EY Payroll &amp; Tax</i>.</li>
         <li><b>Meer dan één bestand of foto?</b> Begin met <code>UITLEZEN</code> (zie bovenaan).</li>
         <li><b>Excel? Stuur het bestand zelf</b> (📎 → Bestanden), geen foto's.</li>
         <li><b>Model</b> (bij het typvak): mail of korte vraag → <i>Sonnet</i>. Rekenen of nakijken → <i>Opus</i>.</li>
         <li><b>Foutje in je vraag?</b> Bericht ingedrukt houden → Bewerken. Geen nieuw bericht sturen.</li>
+        <li><b>Rijksregisternummer, SSN of IBAN?</b> Snij het weg of maak het zwart vóór je verstuurt. Namen mogen.</li>
       </ol>
     </details>
 
